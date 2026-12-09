@@ -35,6 +35,45 @@ modelRoot = Path(__file__).resolve().parent
 
 if __name__ == "__main__":
     # %% Settings
+
+    parameterNames = [
+                'SXY', 
+                'SYZ', 
+                'SXZ',
+                'DXOC',
+                'DYOC',
+                'DXOB',
+                'DZOB',
+                'SAOB', 
+                'SCOB',
+                'SAOC',
+                'SBOC',
+                'DZC',
+                'DXC',
+                'DYC',
+                'EZC',
+                'EXC',
+                'EYC',
+                'DZC_2',
+                'DXC_2',
+                'DYC_2',
+                'EZC_2',
+                'EXC_2',
+                'EYC_2',
+                'DZB',
+                'DXB',
+                'DYB',
+                'EZB',
+                'EXB',
+                'EYB',
+                'DZB_2',
+                'DXB_2',
+                'DYB_2',
+                'EZB_2',
+                'EXB_2',
+                'EYB_2'
+                ]
+           
     cfg = {}
     cfg["parameterValueSet"] = "model"    # 'model', 'forward', or 'backward'
     cfg["outOfRangePolicy"] = "error"     # 'error', 'clamp', or 'extrapolate'
@@ -46,31 +85,18 @@ if __name__ == "__main__":
     machine = dmu50DefaultMachine(cfg["toolLength_mm"], cfg["workpieceOriginMCS_mm"])
     errorModel = loadDMU50ErrorDataset()
     from .dmu50_processParameters import configureErrors
-    errors,errorNames = configureErrors(errorModel, valueSet="model")
-
-    #commands_1, N = commands("splineXYZBC", N=50)
-    #commands_1, N = commands("splineXYZ", N=200)
-    #commands_1, N = commands("circular_XY_ZY", N=100)  
-    #commands_1, N = commands("linearXYZ_line", N=50)  
-
-    #commands_1, N = commands("pyramid", N=10)  
-    #commands_1, N = commands("fiveAxis", N= 40)  
 
 
-    #commands_1, N = commands("linearX", N=93) 
-    #commands_1, N = commands("pyramid_ubc2", N=5)
-    #commands_1, N = commands("pyramidsimple3", N=10)
+    errors,errorNames = configureErrors(errorModel,parameterNames,valueSet="model")
 
 
-    commands_1, N = commands("pyramidcomp_ubc", N=10)
-    #commands_1, N = commands("pyramidsimple_ubc", N=10)
+    commands_1, N = commands("pyramidcomp_ubc", N=15)
+    #commands_1, N = commands("linearY", N=20)
+    #commands_1, N = commands("fiveAxis", N=100)
 
 
-    print(commands_1)    
-    print(commands_1.shape)
-    #commands_1, N = commands("linearXYZBC", N=50) 
-    #print("Resolution: "+ str(N) +" samples.")
-
+    # print(commands_1)    
+    print(commands_1)
 
     parameterValues_1, dataInfo = evaluateDMU50ErrorParameters(
         errorModel, 
@@ -91,13 +117,8 @@ if __name__ == "__main__":
                 parameterValues_1,
                 compiledKinematics
                 )
-    var_cmm = 1.33e-6
+    var_cmm = 0.5e-7
     
-    parameterNames = [
-    "SXY", "SYZ", "SXZ", "DXOC", "DYOC", "DXOB",
-    "DZOB", "SAOB", "SCOB", "SAOC", "SBOC"
-    ]
-
     # grad_L = hessian(log_likelihood2) 
     # print(grad_L(errors))
     # print(f(errors))
@@ -130,11 +151,11 @@ if __name__ == "__main__":
         V,
         index=parameterNames,
         columns=[f"v{k}" for k in range(len(w))]
+
     )
     print("Eigenvalues:")
     print(w)
     # print(table_v)
-
 
     #PLot Tool Path
     X = (f)(errors)

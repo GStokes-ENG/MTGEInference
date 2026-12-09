@@ -14,7 +14,6 @@ def dmu50KinematicTransforms(machine, command, p, idx,theta):
     # the workpiece chain.
 
     #['SXY', 'SYZ', 'SXZ', 'DXOC', 'DYOC', 'DXOB', 'DZOB', 'SAOB', 'SCOB', 'SAOC', 'SBOC']
-    
     SXY = theta[0]
     SYZ = theta[1]
     SXZ = theta[2]
@@ -26,14 +25,61 @@ def dmu50KinematicTransforms(machine, command, p, idx,theta):
     SCOB = theta[8]
     SAOC = theta[9] 
     SBOC = theta[10]
+    DZC_1 = theta[11]
+    DXC_1 = theta[12]
+    DYC_1 = theta[13]
+    EZC_1 = theta[14]
+    EXC_1 = theta[15]
+    EYC_1 = theta[16]
 
-    # DXC = theta[11]
-    # DYC = theta[12]
-    # DZC = theta[13]
-    # EXC = theta[14]
-    # EYC = theta[15]
-    # EZC = theta[16]
+    # DZB_1 = theta[17]
+    # DXB_1 = theta[18]
+    # DYB_1 = theta[19]
+    # EZB_1 = theta[20]
+    # EXB_1 = theta[21]
+    # EYB_1 = theta[22]
+    # DZB_2 = theta[23]
+    # DXB_2 = theta[24]
+    # DYB_2 = theta[25]
+    # EZB_2 = theta[26]
+    # EXB_2 = theta[27]
+    # EYB_2 = theta[28]
 
+
+    DZC_2 = theta[17]
+    DXC_2 = theta[18]
+    DYC_2 = theta[19]
+    EZC_2 = theta[20]
+    EXC_2 = theta[21]
+    EYC_2 = theta[22]
+    DZB_1 = theta[23]
+    DXB_1 = theta[24]
+    DYB_1 = theta[25]
+    EZB_1 = theta[26]
+    EXB_1 = theta[27]
+    EYB_1 = theta[28]
+    DZB_2 = theta[29]
+    DXB_2 = theta[30]
+    DYB_2 = theta[31]
+    EZB_2 = theta[32]
+    EXB_2 = theta[33]
+    EYB_2 = theta[34]
+
+    DZC = [DZC_1,DZC_2]
+    DXC = [DXC_1,DXC_2]
+    DYC = [DYC_1,DYC_2]
+
+    EZC = [EZC_1,EZC_2]
+    EXC = [EXC_1,EXC_2]
+    EYC = [EYC_1,EYC_2]
+
+    DZB = [DZB_1,DZB_2]
+    DXB = [DXB_1,DXB_2]
+    DYB = [DYB_1,DYB_2]
+
+    EZB = [EZB_1,EZB_2]
+    EXB = [EXB_1,EXB_2]
+    EYB = [EYB_1,EYB_2]
 
 
     # SXY = 1.03E-05
@@ -58,6 +104,7 @@ def dmu50KinematicTransforms(machine, command, p, idx,theta):
     p = p.reshape(41)
 
     X, Y, Z, B, C = command
+    print(command)
 
     #pose = SimpleNamespace()
     # Nominal tool chain.
@@ -120,15 +167,40 @@ def dmu50KinematicTransforms(machine, command, p, idx,theta):
         @ rotationHTM(jnp.array([0, 1, 0]), -SBOC)
     )
 
+    DB_0 = jnp.array([DXB[0], DYB[0], DZB[0]])
+    DB_90 = jnp.array([DXB[1], DYB[1], DZB[1]])
+    EB_0 = jnp.array([EXB[0], EYB[0], EZB[0]])
+    EB_90 = jnp.array([EXB[1], EYB[1], EZB[1]])
+
     EB = axisErrorHTM(
-        p[jnp.array([idx.DXB, idx.DYB, idx.DZB])],
-        p[jnp.array([idx.EXB, idx.EYB, idx.EZB])]
-    )
-    EC = axisErrorHTM(
-        p[jnp.array([idx.DXC, idx.DYC, idx.DZC])],
-        p[jnp.array([idx.EXC, idx.EYC, idx.EZC])]
+        # p[jnp.array([idx.DXB, idx.DYB, idx.DZB])],
+        # p[jnp.array([idx.EXB, idx.EYB, idx.EZB])]
+        jnp.where(B==0,DB_0,DB_90),
+        jnp.where(B==0,EB_0,EB_90)
     )
 
+    DC_0 = jnp.array([DXC[0], DYC[0], DZC[0]])
+    DC_90 = jnp.array([DXC[1], DYC[1], DZC[1]])
+    EC_0 = jnp.array([EXC[0], EYC[0], EZC[0]])
+    EC_90 = jnp.array([EXC[1], EYC[1], EZC[1]])
+
+    EC = axisErrorHTM(
+        #p[jnp.array([idx.DXC, idx.DYC, idx.DZC])],
+        #jnp.append(p[jnp.array([idx.DXC, idx.DYC])], DZC),
+        #jnp.array([DXC_1, DYC_1, DZC_1]),
+        jnp.where(C==0,DC_0,DC_90),
+        jnp.where(C==0,EC_0,EC_90)
+        #p[jnp.array([idx.EXC, idx.EYC, idx.EZC])]
+        #jnp.append(p[jnp.array([idx.EXC, idx.EYC])], EZC_1),
+        #jnp.array([EXC_1, p[idx.EYC], EZC_1])
+        #jnp.array([EXC_1, EYC_1, EZC_1])
+    )
+    # jax.debug.print(
+    # "B={b} D_B={d} E_B={e}",
+    # b=C,
+    # d=p[jnp.array([idx.DXC, idx.DYC, idx.DZC])],
+    # e=p[jnp.array([idx.EXC, idx.EYC, idx.EZC])],
+    # )
         #     jnp.array([DXC,DYC,DZC]),
         # jnp.array([EXC,EYC,EZC])
 

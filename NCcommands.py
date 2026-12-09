@@ -324,7 +324,7 @@ def commands(tPathType,N):
     elif(tPathType == "linearY"):
         m = N
         X = 0 * jnp.ones(m)
-        Y = jnp.linspace(0, -200, m)
+        Y = jnp.linspace(0, -100, m)
         Z = 0 * jnp.ones(m)
         commands_Y = jnp.column_stack([X, Y, Z,0*jnp.ones(m),0*jnp.ones(m)])
 
@@ -655,7 +655,7 @@ def commands(tPathType,N):
     
             passes = []
     
-            for width, depth in ((60.0, -410.0), (80.0, -440.0)):
+            for width, depth in ((60.0, -380.0), (80.0, -440.0)):
                 half = width / 2.0
                 travel = jnp.linspace(-half, half, N)
     
@@ -685,6 +685,17 @@ def commands(tPathType,N):
                 mirrored = mirrored.at[:, 2].set(rotated_z)
                 mirrored = mirrored.at[:, 3].set(jnp.pi / 2)
                 passes.append(mirrored)
+
+            for top_pass in passes[:2]:
+                mirrored = top_pass.at[:, 0].set(
+                    rotated_center_x - (top_pass[:, 0] - center_x)
+                )
+                mirrored = mirrored.at[:, 1].add(rotated_center_y - center_y)
+                mirrored = mirrored.at[:, 2].set(rotated_z)
+                mirrored = mirrored.at[:, 3].set(jnp.pi / 2)
+                mirrored = mirrored.at[:, 4].set(jnp.pi / 2)
+
+                passes.append(mirrored)
     
             commands_1 = jnp.vstack(passes)
             
@@ -698,6 +709,7 @@ def commands(tPathType,N):
         passes = []
         #passes_side = []
 
+        #for width, depth in ((60.0, -220.0), (180.0, -440.0)):
         for width, depth in ((60.0, -420.0), (80.0, -440.0)):
             half = width / 2.0
             travel = jnp.linspace(-half, half, N)
@@ -715,7 +727,7 @@ def commands(tPathType,N):
             x_pass = jnp.column_stack([center_x + travel, bottom, z, zero, zero])
 
             passes.extend([y_pass, top_pass, left_pass, x_pass])
-        #Mirror only the right and bottom edges of the upper square.
+        ##Mirror only the right and bottom edges of the upper square.
         for edge in (passes[0], passes[3]):
             mirrored = edge.at[:, 0].set(rotated_center_x - (edge[:, 0] - center_x))
             mirrored = mirrored.at[:, 1].add(rotated_center_y - center_y)
@@ -723,11 +735,30 @@ def commands(tPathType,N):
             mirrored = mirrored.at[:, 3].set(jnp.pi / 2)
             passes.append(mirrored)
 
-        c_idx = jnp.array([N-1,2*N-1,3*N-1,4*N-1,5*N-1,6*N-1,7*N-1,8*N-1])
+        for edge in (passes[0], passes[3]):
+            mirrored = edge.at[:, 0].set(rotated_center_x - (edge[:, 0] - center_x))
+            mirrored = mirrored.at[:, 1].add(rotated_center_y - center_y)
+            mirrored = mirrored.at[:, 2].set(rotated_z)
+            mirrored = mirrored.at[:, 3].set(jnp.pi / 2)
+            mirrored = mirrored.at[:, 4].set(jnp.pi / 2)
+            passes.append(mirrored)
+
+        # for edge in (passes[0], passes[3]):
+        #     mirrored = edge.at[:, 0].set(rotated_center_x - (edge[:, 0] - center_x))
+        #     #mirrored = mirrored.at[:, 1].add(rotated_center_y - center_y)
+        #     mirrored = mirrored.at[:, 2].set(rotated_z)
+        #     mirrored = mirrored.at[:, 3].set(jnp.pi / 2)
+        #     mirrored = mirrored.at[:, 4].set(jnp.pi + jnp.pi / 2)
+        #     passes.append(mirrored)
+
+        redundant_idx = jnp.array([N-1,
+        2*N-1,3*N-1,4*N-1,5*N-1,6*N-1,7*N-1,8*N-1])
         commands_1 = jnp.vstack(passes)
-        # commands_1 = jnp.delete(commands_1)
-        commands_1 = jnp.delete(commands_1, c_idx, axis=0)
-        print(commands_1.shape)
+
+        commands_1 = jnp.delete(commands_1, 
+                                redundant_idx, 
+                                axis=0)
+        # print(commands_1.shape)
 
     # ############## FINAL PATH ###########
     # elif tPathType == "pyramidcomp_ubc_FINAL":

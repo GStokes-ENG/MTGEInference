@@ -21,6 +21,59 @@ from .NCcommands import commands
 
 if __name__ == "__main__":
     # %% Settings
+    # variables = [
+    #     'SXY', 
+    #     'SYZ', 
+    #     'SXZ',
+    #     'DXOC',
+    #     'DYOC',
+    #     'DXOB',
+    #     'DZOB',
+    #     'SAOB', 
+    #     'SCOB',
+    #     'SAOC',
+    #     'SBOC',
+    #     'DZC',
+    #     'EZC']
+        #'EYC']
+    variables = [
+                    'SXY', 
+                    'SYZ', 
+                    'SXZ',
+                    'DXOC',
+                    'DYOC',
+                    'DXOB',
+                    'DZOB',
+                    'SAOB', 
+                    'SCOB',
+                    'SAOC',
+                    'SBOC',
+                    'DZC',
+                    'DXC',
+                    'DYC',
+                    'EZC',
+                    'EXC',
+                    'EYC',
+                    'DZC_2',
+                    'DXC_2',
+                    'DYC_2',
+                    'EZC_2',
+                    'EXC_2',
+                    'EYC_2',
+                    'DZB',
+                    'DXB',
+                    'DYB',
+                    'EZB',
+                    'EXB',
+                    'EYB',
+                    'DZB_2',
+                    'DXB_2',
+                    'DYB_2',
+                    'EZB_2',
+                    'EXB_2',
+                    'EYB_2'
+                    ]
+
     cfg = {}
     cfg["parameterValueSet"] = "model"    # 'model', 'forward', or 'backward'
     cfg["outOfRangePolicy"] = "error"     # 'error', 'clamp', or 'extrapolate'
@@ -32,7 +85,7 @@ if __name__ == "__main__":
     machine = dmu50DefaultMachine(cfg["toolLength_mm"], cfg["workpieceOriginMCS_mm"])
     errorModel = loadDMU50ErrorDataset()
     from .dmu50_processParameters import configureErrors
-    errors,errorNames = configureErrors(errorModel, valueSet="model")
+    errors,errorNames = configureErrors(errorModel, variables, valueSet="model")
 
     #commands_1, N = commands("circular_XY_ZY", N=100)    
 
@@ -49,25 +102,55 @@ if __name__ == "__main__":
         "SCOB": r"$S_{\mathrm{COB}}$",
         "SAOC": r"$S_{\mathrm{AOC}}$",
         "SBOC": r"$S_{\mathrm{BOC}}$"
-    }
-    variables = [
-            'SXY', 
-            'SYZ', 
-            'SXZ',
-            'DXOC',
-            'DYOC',
-            'DXOB',
-            'DZOB',
-            'SAOB', 
-            'SCOB',
-            'SAOC',
-            'SBOC'
-            ]
+        # "DZC": r"$\delta Z_{\mathrm{C}}$",
+        # "DXC": r"$\delta X_{\mathrm{C}}$",
+        # "DYC": r"$\delta Y_{\mathrm{C}}$",
+        # "EZC": r"$\epsilon Z_{\mathrm{C}}$",
+        # "EXC": r"$\epsilon X_{\mathrm{C}}$",
+        # "EYC": r"$\epsilon Y_{\mathrm{C}}$",
+        # "DZC_2": r"$\delta Z_{\mathrm{C}}$",
+        # "DXC_2": r"$\delta X_{\mathrm{C}}$",
+        # "DYC_2": r"$\delta Y_{\mathrm{C}}$",
+        # "EZC_2": r"$\epsilon Z_{\mathrm{C}}$",
+        # "EXC_2": r"$\epsilon X_{\mathrm{C}}$",
+        # "EYC_2": r"$\epsilon Y_{\mathrm{C}}$",
+        # "DZB": r"$\delta Z_{\mathrm{C}}$",
+        # "DXB": r"$\delta X_{\mathrm{C}}$",
+        # "DYB": r"$\delta Y_{\mathrm{C}}$",
+        # "EZB": r"$\epsilon Z_{\mathrm{C}}$",
+        # "EXB": r"$\epsilon X_{\mathrm{C}}$",
+        # "EYB": r"$\epsilon Y_{\mathrm{C}}$",
+        # "DZB_2": r"$\delta Z_{\mathrm{C}}$",
+        # "DXB_2": r"$\delta X_{\mathrm{C}}$",
+        # "DYB_2": r"$\delta Y_{\mathrm{C}}$",
+        # "EZB_2": r"$\epsilon Z_{\mathrm{C}}$",
+        # "EXB_2": r"$\epsilon X_{\mathrm{C}}$",
+        # "EYB_2": r"$\epsilon Y_{\mathrm{C}}$"
+     }
+    # variables = [
+    #         'SXY', 
+    #         'SYZ', 
+    #         'SXZ',
+    #         'DXOC',
+    #         'DYOC',
+    #         'DXOB',
+    #         'DZOB',
+    #         'SAOB', 
+    #         'SCOB',
+    #         'SAOC',
+    #         'SBOC',
+    #         'DZC',
+    #         'DXC',
+    #         'DYC',  
+    #         'EXC',
+    #         'EYC',
+    #         'EZC'
+    #         ]
     
 
     idata_grad = az.from_netcdf(
         r"C:\Users\grahamstokes\OneDrive - University of Victoria\MASC_Research"
-        r"\UBC Collab\InverseErrorModeling\results\idata_grad2U_FINAL_JA_SQUARE.nc"
+        r"\UBC Collab\MTGE_R0\results\idata_grad2U_test_DC_EC_ALL_T3_N20_WIDE.nc"
     )
 
    
@@ -95,9 +178,6 @@ if __name__ == "__main__":
     #             compiledKinematics
     #             )
     # var_cmm = 1.33e-6
-    
-
-
     
     #PLOT POSTERIOR
     def plot_data(idata_grad, variables_ltx, variables):

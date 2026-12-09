@@ -8,16 +8,14 @@ import jax.numpy as jnp
 from pytensor.graph import Apply, Op
 from scipy.optimize import approx_fprime
 from .tool_path import trajectoryGeneration
+
 from jax import grad
 
 from .OLS import f_p
 import time as time
 
-# from .trajectoryGeneration import trajectoryGeneration
-# from .evaluateDMU50ErrorParameters import evaluateDMU50ErrorParameters
-# from .jitCompiledKinematics import jitCompileKinematics
 
-def runHMC(errors, commands, machine, parameterValues, compiledKinematics):
+def runHMC(errors, commands, machine, parameterValues, compiledKinematics,target):
     n = commands.shape[0]
 
     #var_cmm = 1e-6
@@ -26,8 +24,8 @@ def runHMC(errors, commands, machine, parameterValues, compiledKinematics):
     # standard dev = 0.1 micron (hopefully)
 
     #var_cmm = 0.1e-7  #-> THIS ONE
+    #var_cmm = 0.5e-7  #-> THIS ONE - Alternative
     var_cmm = 0.5e-7  #-> THIS ONE - Alternative
-
 
     @jax.jit
     def f(theta):
@@ -38,9 +36,15 @@ def runHMC(errors, commands, machine, parameterValues, compiledKinematics):
             parameterValues,
             compiledKinematics
         )
+
+    print("Errors:", errors)
+    print("break")
     
-    y_a = jnp.asarray(f(errors)) #Actual likelihood in matrix form
-    
+    y_k = jnp.asarray(f(errors)) #Actual likelihood in matrix form -> taget generated from same kinematics 
+    y_a = target 
+
+    print(y_a-y_k)
+
     # def log_likelihood(theta):
     #     y_pred = f(theta)
     #     L = -(1/(2*var_cmm))*jnp.sum((y_a - y_pred) * (y_a - y_pred)) #loss function for position errors...
@@ -54,6 +58,7 @@ def runHMC(errors, commands, machine, parameterValues, compiledKinematics):
         L = -(1/(2*var_cmm))*(d_L.T @ d_L) #loss function for position errors...
         return L
 
+    log_likelihood = jax.jit(log_likelihood)
     autoDiff = jax.jit(grad(log_likelihood))    #GRADIENT IS SLOW
     J_init = autoDiff(errors)
     J_init.block_until_ready()
@@ -102,60 +107,176 @@ def runHMC(errors, commands, machine, parameterValues, compiledKinematics):
         # uniform priors on m and c
         #['SXY', 'SYZ', 'SXZ', 'DXOC', 'DYOC', 'DXOB', 'DZOB', 'SAOB', 'SCOB', 'SAOC', 'SBOC']
         errors = np.asarray(errors) 
-
-        # SXY = pm.Normal("SXY",mu = 10e-5,sigma = 10e-5) 
-        # SYZ = pm.Normal("SYZ",mu = 10e-5,sigma = 10e-5) 
-        # SXZ = pm.Normal("SXZ",mu = 5e-5,sigma = 5e-5) 
-
-        # DXOC = pm.Normal("DXOC", mu = -0.03, sigma = 1e-2)
-        # DYOC = pm.Normal("DYOC", mu = 0.012, sigma = 1e-2)
-        # DZOB = pm.Normal("DZOB", mu = 0.01, sigma = 0.01)
-        # DXOB = pm.Normal("DXOB", mu = 0.02, sigma = 0.02)
-        
-        #SAOB = pm.Normal("SAOB", mu = 5e-7, sigma = 10e-7)
-        # SCOB = pm.Normal("SCOB", mu = 1e-4, sigma = 1e-4)
-        # SAOC = pm.Normal("SAOC", mu = -2e-5,sigma = 1e-5)
-        # SBOC = pm.Normal("SBOC", mu = 1e-6, sigma = 1e-5)
-
         
         # Ground truths in parameter order.
         (SXY_true, SYZ_true, SXZ_true, DXOC_true, DYOC_true, DXOB_true,
-         DZOB_true, SAOB_true, SCOB_true, SAOC_true, SBOC_true) = errors
-
-        def uniform_about_truth(name, truth, minus, plus):
-            return pm.Uniform(name, lower=truth - minus, upper=truth + plus)
-
-        # Example offsets to edit. Angles in rad, translations in mm.
-        #                                            minus,  plus
+         DZOB_true, SAOB_true, SCOB_true, SAOC_true, SBOC_true, 
+         DZC_true,DXC_true,DYC_true,EZC_true,EXC_true,EYC_true,
+         DZC_true_2,DXC_true_2,DYC_true_2,EZC_true_2,EXC_true_2,EYC_true_2,
+         DZB_true,DXB_true,DYB_true,EZB_true,EXB_true,EYB_true,
+         DZB_true_2,DXB_true_2,DYB_true_2,EZB_true_2,EXB_true_2,EYB_true_2) = errors
         # (SXY_true, SYZ_true, SXZ_true, DXOC_true, DYOC_true, DXOB_true,
-        #  DZOB_true, SAOB_true, SCOB_true, SAOC_true, SBOC_true) = errors
+        #  DZOB_true, SAOB_true, SCOB_true, SAOC_true, SBOC_true, 
+        #  DZC_true,DXC_true,DYC_true,EZC_true,EXC_true
+        #  ) = errors
+
+        # (SXY_true, SYZ_true, SXZ_true, DXOC_true, DYOC_true, DXOB_true,
+        #  DZOB_true, SAOB_true, SCOB_true, SAOC_true, SBOC_true, 
+        #  DZC_true,DXC_true,DYC_true,EZC_true,EXC_true,EYC_true
+        #  ) = errors
+
+        # (SXY_true, SYZ_true, SXZ_true, DXOC_true, DYOC_true, DXOB_true,
+        #      DZOB_true, SAOB_true, SCOB_true, SAOC_true, SBOC_true, 
+        #      DZC_true,EZC_true) = errors
 
         def uniform_about_truth(name, truth):
             #offset = 1.5*abs(truth) -> one to use
-            offset = 3*abs(truth)
+            offset = 0.25*abs(truth)
+            lower=1.09*truth - offset
+            upper=0.96*truth + offset
+            print(f"Gaussian prior for {name}: upper={upper}, lower={lower}")
+            return pm.Uniform(name, lower, upper)
 
-            return pm.Uniform(name, lower=1.2*truth - offset, upper=0.9*truth + offset)
+        # def uniform_about_truth(name, truth):
 
-        SXY  = uniform_about_truth("SXY",  SXY_true)
-        SYZ  = uniform_about_truth("SYZ",  SYZ_true)
-        SXZ  = uniform_about_truth("SXZ",  SXZ_true)
-        DXOC = uniform_about_truth("DXOC", DXOC_true)
-        DYOC = uniform_about_truth("DYOC", DYOC_true)
-        DXOB = uniform_about_truth("DXOB", DXOB_true) #-> use this one
-        DZOB = uniform_about_truth("DZOB", DZOB_true)
+        #     lower, upper = sorted((0.85 * truth, 1.12 * truth))
+        #     if lower == upper:
+        #         raise ValueError("truth must be nonzero for these bounds")
 
-        SAOB = uniform_about_truth("SAOB", SAOB_true)
-        #SAOB = pm.Normal("SAOB", mu = 5e-7, sigma = 10e-7) #-> use this one
-        SCOB = uniform_about_truth("SCOB", SCOB_true)
-        SAOC = uniform_about_truth("SAOC", SAOC_true)
-        SBOC = uniform_about_truth("SBOC", SBOC_true)
+        #     z = pm.Uniform(f"{name}_z", lower=0, upper=1)
+        #     return pm.Deterministic(name, lower + (upper - lower) * z)
 
-        # DXC = pm.Uniform('DXC', lower=-0.01, upper=-0.005)
-        # DYC = pm.Uniform('DYC',  lower=-0.001, upper=-0.0005)
-        # DZC = pm.Uniform('DZC', lower=-0.01, upper=-0.005)
-        # EXC = pm.Uniform('EXC', lower=-6e-6, upper=-1e-6)
-        # EYC = pm.Uniform('EYC', lower=5e-5, upper=10e-05)
-        # EZC = pm.Uniform('EZC', lower=-1e-5, upper=-5e-6)
+            
+
+        def gaussian_about_truth(name, truth):
+            offset = 1.4 * abs(truth)
+
+            lower = 1.15 * truth - offset
+            upper = 0.94 * truth + offset
+
+            mu = (lower + upper) / 2
+            sigma = (upper - lower) / 6
+            print(f"Gaussian prior for {name}: mu={mu}, sigma={sigma}")
+            
+            z = pm.Normal(f"{name}_z", 0, 1,initval=0)  
+            return pm.Deterministic(name, mu + sigma * z)
+
+        SXY  = gaussian_about_truth("SXY",  SXY_true)
+        SYZ  = gaussian_about_truth("SYZ",  SYZ_true)
+        SXZ  = gaussian_about_truth("SXZ",  SXZ_true)
+
+        DXOC = gaussian_about_truth("DXOC", DXOC_true)
+        DYOC = gaussian_about_truth("DYOC", DYOC_true)
+        DXOB = gaussian_about_truth("DXOB", DXOB_true)
+        DZOB = gaussian_about_truth("DZOB", DZOB_true)
+
+        SAOB = gaussian_about_truth("SAOB", SAOB_true)
+        SCOB = gaussian_about_truth("SCOB", SCOB_true)
+        SAOC = gaussian_about_truth("SAOC", SAOC_true)
+        SBOC = gaussian_about_truth("SBOC", SBOC_true)
+
+        DZC = gaussian_about_truth("DZC", DZC_true)
+        DXC = gaussian_about_truth("DXC", DXC_true)
+        DYC = gaussian_about_truth("DYC", DYC_true)
+        
+        EZC = gaussian_about_truth("EZC", EZC_true)
+        EXC = gaussian_about_truth("EXC", EXC_true)
+        EYC = gaussian_about_truth("EYC", EYC_true)
+
+        DZC_2 = gaussian_about_truth("DZC_2", DZC_true_2)
+        DXC_2 = gaussian_about_truth("DXC_2", DXC_true_2)
+        DYC_2 = gaussian_about_truth("DYC_2", DYC_true_2)
+        
+        EZC_2 = gaussian_about_truth("EZC_2", EZC_true_2)
+        EXC_2 = gaussian_about_truth("EXC_2", EXC_true_2)
+        EYC_2 = gaussian_about_truth("EYC_2", EYC_true_2)
+
+        DZB = gaussian_about_truth("DZB", DZB_true)
+        DXB = gaussian_about_truth("DXB", DXB_true)
+        DYB = gaussian_about_truth("DYB", DYB_true)
+        
+        EZB = gaussian_about_truth("EZB", EZB_true)
+        EXB = gaussian_about_truth("EXB", EXB_true)
+        EYB = gaussian_about_truth("EYB", EYB_true)
+
+        DZB_2 = gaussian_about_truth("DZB_2", DZB_true_2)
+        DXB_2 = gaussian_about_truth("DXB_2", DXB_true_2)
+        DYB_2 = gaussian_about_truth("DYB_2", DYB_true_2)
+        
+        EZB_2 = gaussian_about_truth("EZB_2", EZB_true_2)
+        EXB_2 = gaussian_about_truth("EXB_2", EXB_true_2)
+        EYB_2 = gaussian_about_truth("EYB_2", EYB_true_2)
+
+        
+        # SXY  = uniform_about_truth("SXY",  SXY_true)
+        # SYZ  = uniform_about_truth("SYZ",  SYZ_true)
+        # SXZ  = uniform_about_truth("SXZ",  SXZ_true)
+
+        # DXOC = uniform_about_truth("DXOC", DXOC_true)
+        # DYOC = uniform_about_truth("DYOC", DYOC_true)
+        # DXOB = uniform_about_truth("DXOB", DXOB_true)
+        # DZOB = uniform_about_truth("DZOB", DZOB_true)
+
+        # SAOB = uniform_about_truth("SAOB", SAOB_true)
+        # SCOB = uniform_about_truth("SCOB", SCOB_true)
+        # SAOC = uniform_about_truth("SAOC", SAOC_true)
+        # SBOC = uniform_about_truth("SBOC", SBOC_true)
+
+        # DZC = uniform_about_truth("DZC", DZC_true)
+        # DXC = uniform_about_truth("DXC", DXC_true)
+        # DYC = uniform_about_truth("DYC", DYC_true)
+        
+        # EZC = uniform_about_truth("EZC", EZC_true)
+        # EXC = uniform_about_truth("EXC", EXC_true)
+        # EYC = uniform_about_truth("EYC", EYC_true)
+
+        # DZC_2 = uniform_about_truth("DZC_2", DZC_true_2)
+        # DXC_2 = uniform_about_truth("DXC_2", DXC_true_2)
+        # DYC_2 = uniform_about_truth("DYC_2", DYC_true_2)
+        
+        # EZC_2 = uniform_about_truth("EZC_2", EZC_true_2)
+        # EXC_2 = uniform_about_truth("EXC_2", EXC_true_2)
+        # EYC_2 = uniform_about_truth("EYC_2", EYC_true_2)
+
+        # DZB = uniform_about_truth("DZB", DZB_true)
+        # DXB = uniform_about_truth("DXB", DXB_true)
+        # DYB = uniform_about_truth("DYB", DYB_true)
+        
+        # EZB = uniform_about_truth("EZB", EZB_true)
+        # EXB = uniform_about_truth("EXB", EXB_true)
+        # EYB = uniform_about_truth("EYB", EYB_true)
+
+        # DZB_2 = uniform_about_truth("DZB_2", DZB_true_2)
+        # DXB_2 = uniform_about_truth("DXB_2", DXB_true_2)
+        # DYB_2 = uniform_about_truth("DYB_2", DYB_true_2)
+        
+        # EZB_2 = uniform_about_truth("EZB_2", EZB_true_2)
+        # EXB_2 = uniform_about_truth("EXB_2", EXB_true_2)
+        # EYB_2 = uniform_about_truth("EYB_2", EYB_true_2)
+
+        
+
+
+    #     SXY  = uniform_about_truth("SXY",  SXY_true)
+    #     SYZ  = uniform_about_truth("SYZ",  SYZ_true)
+    #     SXZ  = uniform_about_truth("SXZ",  SXZ_true)
+    #     DXOC = uniform_about_truth("DXOC", DXOC_true)
+    #     DYOC = uniform_about_truth("DYOC", DYOC_true)
+    #     DXOB = uniform_about_truth("DXOB", DXOB_true) #-> use this one
+    #     DZOB = uniform_about_truth("DZOB", DZOB_true)
+
+    #    # SAOB = uniform_about_truth("SAOB", SAOB_true)
+    #     SAOB = pm.Normal("SAOB", mu = 5e-7, sigma = 10e-7) #-> use this one
+    #     SCOB = uniform_about_truth("SCOB", SCOB_true)
+    #     SAOC = uniform_about_truth("SAOC", SAOC_true)
+    #     SBOC = uniform_about_truth("SBOC", SBOC_true)
+
+    #     # DXC = uniform_about_truth("DXC", DXC_true)
+    #     # DYC = uniform_about_truth("DYC", DYC_true)
+    #     DZC = uniform_about_truth("DZC", DZC_true)
+        # EXC = uniform_about_truth("EXC", EXC_true)
+        # EYC = uniform_about_truth("EYC", EYC_true)
+        # EZC = uniform_about_truth("EZC", EZC_true)
 
         # theta = pt.stack([SXY, 
         #                   SYZ, 
@@ -170,22 +291,41 @@ def runHMC(errors, commands, machine, parameterValues, compiledKinematics):
         #                   SBOC])
 
         theta = pt.stack([SXY,
-                          SYZ, 
-                          SXZ, 
-                          DXOC, 
-                          DYOC,
-                          DXOB,
-                          DZOB, 
-                          SAOB,
-                          SCOB, 
-                          SAOC, 
-                          SBOC])
-                        #   DXC,
-                        #   DYC,
-                        #   DZC,
-                        #   EXC,
-                        #   EYC,
-                        #   EZC])
+                            SYZ, 
+                            SXZ, 
+                            DXOC, 
+                            DYOC,
+                            DXOB,
+                            DZOB, 
+                            SAOB,
+                            SCOB, 
+                            SAOC, 
+                            SBOC,
+                            DZC,
+                            DXC,
+                            DYC,
+                            EZC,
+                            EXC,
+                            EYC,
+                            DZC_2,
+                            DXC_2,
+                            DYC_2,
+                            EZC_2,
+                            EXC_2,
+                            EYC_2,
+                            DZB,
+                            DXB,
+                            DYB,
+                            EZB,
+                            EXB,
+                            EYB,
+                            DZB_2,
+                            DXB_2,
+                            DYB_2,
+                            EZB_2,
+                            EXB_2,
+                            EYB_2
+                          ])
 
         pm.Potential(  
             "likelihood",
@@ -195,14 +335,14 @@ def runHMC(errors, commands, machine, parameterValues, compiledKinematics):
 
     with grad_model:
         idata_grad = pm.sample(
-            draws = 400,
-            tune = 300,
+            draws = 200,
+            tune = 400,
             chains = 4,
             cores = 4,
-            #target_accept=0.95,
-            target_accept=0.85
 
-            #nuts_sampler="pymc", #-> this may not work
+            #init="adapt_diag", #-> for normal priors, this is the best option. For uniform priors, use "adapt_full"
+            #target_accept=0.85,
+            nuts_sampler="nutpie", #-> this may not work
             #random_seed=42
         )
         # print(grad_model.initial_point())
